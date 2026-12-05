@@ -16,7 +16,7 @@ Every account has to reach the next tier by `challenge.end` (10.01.2027, the who
 
 - **The goal** is fixed on the first update of the climb: the tier after the one the player is in then. Players who are unranked get their goal once they're ranked.
 - **LP left:** below Master every division is 100 LP, so Emerald 3 23 LP → Diamond is 277 LP, and Diamond 2 1 LP → Master is 199 LP. For Grandmaster (and Challenger) it's the LP still needed to pass the cutoff, taken as the lowest LP currently in the Grandmaster league (at least 200). Riot promotes to Grandmaster once a day, so a player above the cutoff shows "0, wartet auf Riot" until then.
-- **Reached** counts once: whoever gets there is ticked off, even if they drop back later. The board shows the players who made it first, then everyone else by LP left.
+- **Reached** counts once: whoever gets there is ticked off, even if they drop back later. The board is ordered by current rank, highest on top; unranked players come last.
 - **W–L** counts the ranked games in that queue since `challenge.start` (5.12.2026). Remakes don't count.
 - The daily review says when someone reaches their goal, and the daily Discord post shows the Solo/Duo board.
 

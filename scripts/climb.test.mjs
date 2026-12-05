@@ -64,11 +64,11 @@ test('a new window starts a new climb; unranked players get a goal once ranked',
   assert.equal(climbOf(none, { ...base, key: 'new', rank: rank('SILVER', 'I', 0) }).target, 'GOLD');
 });
 
-test('board: reached first, then least LP to go, W-L from the challenge games', () => {
+test('board: highest rank on top, unranked last, W-L from the challenge games', () => {
   const mk = (name, r, games = 0, wins = 0) => ({ name, ranks: { solo: r, flex: null }, history: [], modes: { solo: { stats: { games, wins } } } });
   const players = [mk('A', rank('EMERALD', 'III', 23), 11, 10), mk('B', rank('DIAMOND', 'II', 1)), mk('C', null), mk('D', rank('PLATINUM', 'I', 95))];
   const sum = scoreClimb(players, {}, win, now);
-  assert.deepEqual(players.map((p) => p.climb.solo.place), [3, 2, 4, 1]);
+  assert.deepEqual(players.map((p) => p.climb.solo.place), [2, 1, 4, 3]);
   assert.deepEqual([players[0].climb.solo.wins, players[0].climb.solo.losses], [10, 1]);
   assert.deepEqual(sum.queues.solo, { done: 0, total: 3 });
 });

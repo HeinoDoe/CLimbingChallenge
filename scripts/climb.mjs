@@ -44,11 +44,10 @@ export function climbOf(prev, { key, rank, win, now, cutoffs }) {
   return c;
 }
 
-// Order of the board: reached first (earliest first), then least LP to go, unranked last.
+// Order of the board: highest current rank on top (rank.score, Master+ by LP), unranked last.
 export function climbPlaces(rows) {
   const sorted = [...rows].sort((a, b) =>
-    (a.c.reachedAt ?? Infinity) - (b.c.reachedAt ?? Infinity)
-    || (a.c.left ?? Infinity) - (b.c.left ?? Infinity)
+    (b.score ?? -1) - (a.score ?? -1)
     || a.name.localeCompare(b.name));
   sorted.forEach((r, i) => { r.c.place = i + 1; });
   return sorted;
@@ -64,7 +63,7 @@ export function scoreClimb(players, ch, win, now, cutoffs = {}) {
       const s = p.modes?.[q]?.stats;
       c.wins = s?.wins ?? 0; c.losses = (s?.games ?? 0) - (s?.wins ?? 0);
       (p.climb ??= {})[q] = c;
-      return { name: p.name, c };
+      return { name: p.name, score: p.ranks?.[q]?.score ?? null, c };
     });
     climbPlaces(rows);
     out.queues[q] = { done: rows.filter((r) => r.c.reachedAt != null).length, total: rows.filter((r) => r.c.target).length };
