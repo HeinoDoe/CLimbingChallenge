@@ -1321,7 +1321,7 @@ function renderClimb(m) {
   const rows = players.map((p, i) => ({ p, i, c: climbOf(p, m) })).filter(r => r.c)
     .sort((a, b) => (a.c.place ?? 99) - (b.c.place ?? 99));
   if (!rows.length) { el.innerHTML = '<p class="meta" style="padding:10px">Der Climb startet mit dem nächsten Update.</p>'; return; }
-  const head = `<div class="cb-head" aria-hidden="true"><span></span><span>Player</span><span>Ziel</span><span>LP left</span><span>W–L</span></div>`;
+  const head = `<div class="cb-head" aria-hidden="true"><span></span><span>Player</span><span>Ziel</span><span>LP left</span><span>W–L seit ${startDay()}</span></div>`;
   el.innerHTML = head + rows.map(({ p, i, c }) => {
     const r = p.ranks?.[m], done = c.reachedAt != null, color = TIER_COLORS[c.target] || 'var(--accent)';
     const prog = c.target && c.baseLeft ? Math.max(0, Math.min(1, 1 - c.left / c.baseLeft)) : done ? 1 : 0;
