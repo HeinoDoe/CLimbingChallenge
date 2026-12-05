@@ -4,37 +4,12 @@
   "platform": "euw1",
   "region": "europe",
   "challenge": {
-    "start": "2026-09-30T17:40:00+02:00",
-    "end": "2026-10-14",
+    "title": "Season-End Climb",
+    "start": "2026-12-05",
+    "end": "2027-01-10",
     "timeZone": "Europe/Berlin",
     "minGames": 20,
-    "oneTrickMinGames": 10,
-    "points": {
-      "uniqueChampion": 5, "pentakill": 10, "quadrakill": 5,
-      "mostGames": 10, "highestWinRate": 10, "highestKda": 10, "lowestKda": 10,
-      "bestVision": 10, "longestWinStreak": 10, "longestLoseStreak": 10,
-      "mostDeathsPerGame": 10, "oneTrick": 10
-    },
-    "bounties": [
-      {
-        "id": "week-1-10-champs", "type": "distinctChampionWins", "queue": "solo",
-        "title": "10 verschiedene Champions",
-        "desc": "Wer als Erster mit 10 verschiedenen Champions ein Solo/Duo-Game gewinnt, bekommt +20 Punkte.",
-        "target": 10, "points": 20, "start": "2026-09-30T17:40:00+02:00", "end": "2026-10-04"
-      }
-    ],
-    "bingos": [
-      {
-        "id": "week-2-bingo", "card": "week2", "title": "Bingo #1",
-        "points": 20, "winners": 3,
-        "start": "2026-10-03T07:25:00+02:00", "end": "2026-10-09"
-      },
-      {
-        "id": "week-3-bingo", "card": "week3", "title": "Bingo #2",
-        "points": 20, "winners": 5,
-        "start": "2026-10-04T10:45:00+02:00", "end": "2026-10-14"
-      }
-    ]
+    "oneTrickMinGames": 10
   },
   "worlds": {
     "supabaseUrl": "https://dnopdnxzqryzpygwpubj.supabase.co",
@@ -61,6 +36,7 @@
     { "name": "Alwmson", "riotId": "WNBL#MAYBE", "role": "" },
     { "name": "BigLennen420", "riotId": "Schwänze#EUW", "role": "Top" },
     { "name": "HennenG", "riotId": "HennenG#YEET", "role": "Support" },
-    { "name": "CrackedPipe", "riotId": "CrackedPipe#EUW", "role": "" }
+    { "name": "CrackedPipe", "riotId": "CrackedPipe#EUW", "role": "" },
+    { "name": "John Sinclair", "riotId": "John Sinclair#2010", "role": "" }
   ]
 }

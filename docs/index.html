@@ -550,6 +550,39 @@
     .wb-pbar { width: 40px; }
   }
   @media (max-width: 640px) { nav.tabs a { padding: 6px 11px; font-size: 14px; } }
+
+  /* Season-end climb board */
+  .cb { border-top: 2px solid var(--line); }
+  .cb-head, .cb-row { display: grid; grid-template-columns: 38px minmax(0, 1.1fr) minmax(0, 1fr) 96px 72px; gap: 10px; align-items: center; }
+  .cb-head { font: 600 14px var(--body); color: var(--muted); padding: 8px 10px; border-bottom: 2px solid var(--line); }
+  .cb-head span:nth-child(n+4), .cb-row .n { text-align: right; }
+  .cb-row { padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  .cb-row.done { background: color-mix(in srgb, var(--up) 10%, transparent); }
+  .cb-row .pos { font: 700 20px var(--display); color: var(--muted); text-align: center; }
+  .cb-row .pl img { width: 34px; height: 34px; border-width: 2px; }
+  .cb-row .pl b { font-size: 18px; }
+  .cb-row .cur { display: block; color: var(--muted); font-size: 13px; }
+  .cb-goal { display: grid; gap: 5px; min-width: 0; }
+  .cb-goal .tg { font: 600 15px var(--display); white-space: nowrap; }
+  .cb-goal .tg i { font-style: normal; color: var(--muted); font-weight: 500; }
+  .cb-bar { height: 8px; border-radius: 999px; background: var(--line); overflow: hidden; }
+  .cb-bar i { display: block; height: 100%; border-radius: 999px; }
+  .cb-row .n { font: 600 20px var(--display); font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .cb-row .n small { display: block; font: 500 12px var(--body); color: var(--muted); }
+  .cb-row .n.ok { color: var(--up); font-size: 17px; }
+  .cb-wl b { color: var(--up); } .cb-wl em { font-style: normal; color: var(--down); font-weight: 600; }
+  .cb-sum { display: inline-block; padding: 2px 12px; border-radius: 999px; background: var(--panel); border: 1px solid var(--line); font: 600 14px var(--body); }
+  @media (max-width: 640px) {
+    .cb-head, .cb-row { grid-template-columns: 24px minmax(0, 1fr) 66px 50px; gap: 6px; }
+    .cb-head { font-size: 12px; padding: 4px 6px; }
+    .cb-head span:nth-child(3) { display: none; }
+    .cb-row { padding: 7px 6px; }
+    .cb-row .pos { font-size: 16px; }
+    .cb-row .pl img { width: 26px; height: 26px; }
+    .cb-row .pl b { font-size: 16px; }
+    .cb-goal { grid-column: 2 / -1; grid-row: 2; }
+    .cb-row .n { font-size: 17px; }
+  }
 </style>
 </head>
 <body>
@@ -559,10 +592,10 @@
     <div class="topright">
       <span class="updated" id="updated"></span>
       <nav class="tabs" aria-label="Pages">
-        <a href="#worlds" data-tab="worlds" hidden>Worlds</a>
         <a href="#ladder" data-tab="ladder" aria-current="page">Solo/Duo</a>
         <a href="#flex" data-tab="flex">Flex</a>
         <a href="#prime" data-tab="prime">Prime League</a>
+        <a href="#worlds" data-tab="worlds" hidden>Worlds</a>
       </nav>
     </div>
   </div>
@@ -797,29 +830,16 @@ function renderShell() {
   const demo = new URLSearchParams(location.search).has('demo');
   document.getElementById('app').innerHTML = `
     ${demo ? '<div class="banner">Sample data preview. Remove ?demo=1 from the address to see your real data.</div>' : ''}
-    <header class="hero">
-      <p class="goat">Wer bis zum 14.10 am meisten Punkte gefarmt hat ist der GOAT <span class="prize" title="Preis für Platz 1 im Solo/Duo-Leaderboard am 14.10.">🏆 Preis: 20 € Riot Points</span></p>
-      <h1>${esc(data.squadName || 'Squad ladder')}</h1>
-      <p class="how desk">${howToScore('Solo/Duo')}</p>
-    </header>
+    ${climbHero('Solo/Duo')}
 
     <div class="fold">
       <section style="margin-top:0">
-        <div class="st-title"><h2>Leaderboard</h2><span class="hint">Tap a name for details · ▲▼ places since yesterday</span></div>
-        <div class="st" id="standings-solo"></div>
-        <p class="footnote">${awardsFinal() ? '' : `Faded +points: end awards they'd get if it ended now, added on ${endDay()} `}<i>${quip('standings')}</i></p>
-        <p class="how mob">${howToScore('Solo/Duo')}</p>
+        <div class="st-title"><h2>Climb Solo/Duo</h2>${climbSummary('solo')}</div>
+        <div class="cb" id="climb-solo"></div>
+        ${climbFootnote('solo')}
       </section>
-      <aside class="side"><div class="bounty" id="weekly"></div><div class="news" id="review"></div></aside>
+      <aside class="side"><div class="news" id="review"></div></aside>
     </div>
-
-    <section id="bingo-sec"></section>
-
-    <section>
-      <h2>End awards</h2>
-      <p class="lede">+${awardsOf('solo')[0]?.points ?? 10} each ${awardsFinal() ? '' : `on ${endDay()} `}for whoever leads then. Ties for first all get the points.<span class="quip">${quip('boards')}</span></p>
-      <div class="boards" id="boards-solo"></div>
-    </section>
 
     <section>
       <h2>Latest games</h2>
@@ -1262,27 +1282,64 @@ function renderFeed(mode) {
 
 function renderFlexTab() {
   document.getElementById('tab-flex').innerHTML = `
-    <header class="hero">
-      <p class="goat">Wer bis zum 14.10 am meisten Punkte gefarmt hat ist der GOAT</p>
-      <h1>Flex</h1>
-      <p class="how desk">${howToScore('Flex')}</p>
-    </header>
+    ${climbHero('Flex')}
     <section style="margin-top:0">
-      <div class="st-title"><h2>Flex leaderboard</h2><span class="hint">Tap a name for details</span></div>
-      <div class="st" id="standings-flex"></div>
-      <p class="how mob">${howToScore('Flex')}</p>
-      <p class="footnote">A separate competition from Solo/Duo with the same rules.${awardsFinal('flex') ? '' : ` Faded +points: end awards they'd get if it ended now, added on ${endDay()}.`}</p>
-    </section>
-    <section>
-      <h2>Flex end awards</h2>
-      <p class="lede">+${awardsOf('flex')[0]?.points ?? 10} each, handed out when the challenge ends${awardsFinal('flex') ? '' : ` on ${endDay()}`} to whoever leads then. Ties for first all get the points.</p>
-      <div class="boards" id="boards-flex"></div>
+      <div class="st-title"><h2>Climb Flex</h2>${climbSummary('flex')}</div>
+      <div class="cb" id="climb-flex"></div>
+      ${climbFootnote('flex')}
     </section>
     <section>
       <h2>Latest Flex games</h2>
       <ul class="feed" id="feed-flex"></ul>
     </section>`;
-  renderStandings('flex'); renderBoards('flex'); renderFeed('flex');
+  renderClimb('flex'); renderFeed('flex');
+}
+
+// ---------- Season-end climb (scripts/climb.mjs writes p.climb[queue]) ----------
+const APEX = ['MASTER', 'GRANDMASTER', 'CHALLENGER'];
+const startDay = () => zoneDate(challenge().startMs, { day: 'numeric', month: 'numeric' });
+const climbOf = (p, m) => p.climb?.[m] || null;
+function climbHero(queue) {
+  const over = phase() === 'over';
+  return `<header class="hero">
+      <p class="goat">${over ? `Vorbei: Wer bis zum ${endDay()} nicht aufgestiegen ist, zahlt.` : `Bis zum ${endDay()} muss jeder einen Rang höher. Noch ${countdownText(challenge().endMs)}.`}</p>
+      <h1>${esc(challenge().title || data.squadName || 'Season-End Climb')}${queue === 'Flex' ? ' · Flex' : ''}</h1>
+      <p class="how">Emerald → Diamond · Diamond → Master · Master → Grandmaster: das Ziel ist der nächste Rang ab dem Stand am ${startDay()} · W–L zählt ${queue}-Games seit dem ${startDay()}</p>
+    </header>`;
+}
+function climbSummary(m) {
+  const s = data.climb?.queues?.[m];
+  return s?.total ? `<span class="cb-sum">✅ ${s.done}/${s.total} geschafft</span>` : '';
+}
+function climbFootnote(m) {
+  const gm = data.climb?.cutoffs?.[m]?.GRANDMASTER;
+  return `<p class="footnote">Wer das Ziel einmal erreicht, bleibt abgehakt. Unter Master ist jede Division 100 LP. Grandmaster vergibt Riot einmal am Tag an alle über der Grenze${gm ? ` (gerade ${Math.max(gm, 200)} LP)` : ' (mindestens 200 LP)'}.</p>`;
+}
+function renderClimb(m) {
+  const el = document.getElementById('climb-' + m);
+  if (!el) return;
+  const rows = players.map((p, i) => ({ p, i, c: climbOf(p, m) })).filter(r => r.c)
+    .sort((a, b) => (a.c.place ?? 99) - (b.c.place ?? 99));
+  if (!rows.length) { el.innerHTML = '<p class="meta" style="padding:10px">Der Climb startet mit dem nächsten Update.</p>'; return; }
+  const head = `<div class="cb-head" aria-hidden="true"><span></span><span>Player</span><span>Ziel</span><span>LP left</span><span>W–L</span></div>`;
+  el.innerHTML = head + rows.map(({ p, i, c }) => {
+    const r = p.ranks?.[m], done = c.reachedAt != null, color = TIER_COLORS[c.target] || 'var(--accent)';
+    const prog = c.target && c.baseLeft ? Math.max(0, Math.min(1, 1 - c.left / c.baseLeft)) : done ? 1 : 0;
+    const wl = c.wins + c.losses;
+    const left = !c.target ? '<span class="n"><small>unranked</small>–</span>'
+      : done ? `<span class="n ok" title="Geschafft am ${zoneDate(c.reachedAt, { day: 'numeric', month: 'numeric' })}">✅ geschafft</span>`
+      : c.left === 0 ? `<span class="n" title="Über der Grenze: Riot befördert einmal am Tag.">0<small>wartet auf Riot</small></span>`
+      : `<span class="n">${c.left}<small>LP left</small></span>`;
+    return `<div class="cb-row ${done ? 'done' : ''}">
+        <span class="pos">${done ? '✅' : c.target ? c.place : '–'}</span>
+        <span class="pl">${p.profileIconId != null ? `<img src="${iconImg(p.profileIconId)}" alt="" style="border-color:${colorOf(i)}" onerror="this.style.visibility='hidden'">` : ''}
+          <span style="min-width:0"><b>${esc(nameOf(p))}</b><span class="cur">${esc(rankText(r))}</span>${p.error ? `<span class="err" style="display:block">${esc(p.error)}</span>` : ''}</span></span>
+        <span class="cb-goal">${c.target ? `<span class="tg"><i>${esc(cap(c.from))} →</i> <span style="color:${color}">${esc(cap(c.target))}</span></span>
+          <span class="cb-bar" title="${Math.round(prog * 100)}% vom Weg seit dem ${startDay()}"><i style="width:${Math.round(prog * 100)}%;background:${color}"></i></span>` : '<span class="tg"><i>Erst Placements spielen</i></span>'}</span>
+        ${left}
+        <span class="n cb-wl" title="${wl ? `${pct(c.wins / wl)} Winrate seit dem ${startDay()}` : 'Noch keine Games'}"><b>${c.wins}</b>-<em>${c.losses}</em></span>
+      </div>`;
+  }).join('');
 }
 
 function renderEmpty(reason) {
@@ -1301,8 +1358,7 @@ const champIcon = (c, size = 30) => `<img src="${champImg(c)}" alt="" width="${s
 
 // ---------- Tabs ----------
 function showTab() {
-  const worldsOn = typeof data !== 'undefined' && !!data?.worlds?.url;
-  const tab = { '#prime': 'prime', '#flex': 'flex', '#worlds': 'worlds', '#ladder': 'ladder' }[location.hash] || (worldsOn ? 'worlds' : 'ladder');
+  const tab = { '#prime': 'prime', '#flex': 'flex', '#worlds': 'worlds', '#ladder': 'ladder' }[location.hash] || 'ladder'; // the climb is the front page
   document.getElementById('app').hidden = tab !== 'ladder';
   document.getElementById('tab-flex').hidden = tab !== 'flex';
   document.getElementById('tab-prime').hidden = tab !== 'prime';
@@ -1531,9 +1587,7 @@ async function main() {
   } catch {
     return renderEmpty('The data file could not be loaded. If you just set things up, the first update has not run yet.');
   }
-  document.querySelector('nav.tabs [data-tab="worlds"]').hidden = !data.worlds?.url;
-  if (!location.hash) showTab(); // now that we know whether the betting game is on
-  players = data.players || [];
+  document.querySelector('nav.tabs [data-tab="worlds"]').hidden = !data.worlds?.url;  players = data.players || [];
   if (!players.length) return renderEmpty('The tracker is set up, but the first update has not run yet.');
   if (demo) { // move the sample's clock so it always looks mid-challenge, updated 35 min ago
     const shift = Math.round((Date.now() - Date.parse(data.updatedAt)) / DAY) * DAY, iso = t => new Date(Date.parse(t) + shift).toISOString();
@@ -1552,7 +1606,7 @@ async function main() {
   document.title = data.squadName || 'Squad ladder';
   if (!data.challenge || !data.awards?.solo) return renderEmpty('The data file is from an older version. Run the "Update squad data" workflow once.');
   renderUpdated(); setInterval(renderUpdated, 30_000);
-  renderShell(); renderWeekly(); renderBingo(); renderReview(); renderStandings('solo'); renderBoards('solo'); renderWall(); renderWeek(); renderChart(); renderPlayers(); renderFeed('solo');
+  renderShell(); renderReview(); renderClimb('solo'); renderWall(); renderWeek(); renderChart(); renderPlayers(); renderFeed('solo');
   renderFlexTab(); renderPool();
 }
 document.getElementById('ticker').textContent = (TICKER.join('   ·   ') + '   ·   ').repeat(2); // doubled so the loop is seamless

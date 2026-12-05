@@ -37,20 +37,10 @@ export const champName = (c) => ({ MonkeyKing: 'Wukong', Belveth: "Bel'Veth", Kh
 const signed = (v) => (v > 0 ? `+${v}` : `${v}`);
 const best = (rows, f) => rows.reduce((top, r) => (top == null || f(r) > f(top) ? r : top), null);
 
-// Points a player earned in [a, b) in one mode: LP change + new champions + multikills.
-// End awards aren't included; they only count once the challenge is over.
+// A player's games and LP change in [a, b) in one mode.
 function periodPoints(p, mode, ch, win, a, b) {
-  const pts = ch.points || {};
-  const log = p.modes?.[mode]?.log || [];
-  const before = new Set(log.filter((g) => g.t < a).map((g) => g.champ));
-  const games = log.filter((g) => g.t >= a && g.t < b);
-  const newChamps = new Set(games.map((g) => g.champ).filter((c) => !before.has(c))).size;
-  const lp = lpBetween(rankedFrom(p.history, mode, win), a, b);
-  const pentas = games.reduce((n, g) => n + g.penta, 0), quadras = games.reduce((n, g) => n + g.quadra, 0);
-  return {
-    games, lp, newChamps, pentas, quadras,
-    points: (lp ?? 0) + newChamps * (pts.uniqueChampion ?? 0) + pentas * (pts.pentakill ?? 0) + quadras * (pts.quadrakill ?? 0),
-  };
+  const games = (p.modes?.[mode]?.log || []).filter((g) => g.t >= a && g.t < b);
+  return { games, lp: lpBetween(rankedFrom(p.history, mode, win), a, b) };
 }
 
 function longestRun(games, won) {
@@ -68,19 +58,18 @@ export function reviewDay(players, ch, win, a, b) {
   const out = [];
   const add = (icon, text) => { if (text) out.push({ icon, text }); };
 
-  // 1. Day winner (Solo/Duo points)
-  const top = best(solo.filter((r) => r.games.length || r.lp), (r) => r.points);
-  if (top && top.points > 0) {
-    add('📈', `Tagessieger: ${name(top.p)} mit ${signed(top.points)} Punkten (${top.lp == null ? '±0' : signed(top.lp)} LP, ${top.games.length} ${top.games.length === 1 ? 'Game' : 'Games'}).`);
-  }
+  // 1. Day winner (most Solo/Duo LP)
+  const wl = (games) => { const w = games.filter((g) => g.win).length; return `${w}W ${games.length - w}L`; };
+  const top = best(solo.filter((r) => r.lp > 0), (r) => r.lp);
+  if (top) add('📈', `Tagessieger: ${name(top.p)} mit ${signed(top.lp)} LP (${wl(top.games)}).`);
   // 2. Pentakills (each one is worth a line)
   for (const g of all.filter((g) => g.penta).slice(0, 2)) add('💥', `PENTAKILL! ${name(g.p)} hat auf ${champName(g.champ)} alle fünf weggeräumt.`);
-  // 3. New leader in the Solo/Duo standings
-  if (a > win.startMs) {
-    const totalAt = (p, t) => periodPoints(p, 'solo', ch, win, win.startMs, t).points;
-    const leaders = (t) => { const v = players.map((p) => totalAt(p, t)); const m = Math.max(...v); return players.filter((_, i) => v[i] === m); };
-    const before = leaders(a), after = leaders(b);
-    if (after.length === 1 && !before.includes(after[0])) add('👑', `Neuer Spitzenreiter: ${name(after[0])}.`);
+  // 3. Season-end climb: goal reached that day (scripts/climb.mjs sets p.climb[q].reachedAt)
+  for (const q of ['solo', 'flex']) {
+    for (const p of players.filter((x) => x.climb?.[q]?.reachedAt >= a && x.climb[q].reachedAt < b)) {
+      const t = p.climb[q].target;
+      add('🎯', `Ziel erreicht: ${name(p)} ist jetzt ${t[0] + t.slice(1).toLowerCase()}${q === 'flex' ? ' in Flex' : ''}!`);
+    }
   }
   // 4. Biggest LP loss
   const loser = best(solo.filter((r) => r.lp < 0), (r) => -r.lp);
@@ -103,8 +92,8 @@ export function reviewDay(players, ch, win, a, b) {
   const grey = best(all.filter((g) => g.d >= 8), (g) => g.d * 100 - g.k);
   if (grey) add('🪦', `${name(grey.p)} ist ${grey.d} Mal gestorben (${grey.k}/${grey.d}/${grey.a} auf ${champName(grey.champ)}). Grey-Screen-Simulator.`);
   // 8. Flex day winner
-  const flexTop = best(flex.filter((r) => r.games.length), (r) => r.points);
-  if (flexTop && flexTop.points > 0) add('🧑‍🤝‍🧑', `Flex-Tagessieger: ${name(flexTop.p)} mit ${signed(flexTop.points)} Punkten.`);
+  const flexTop = best(flex.filter((r) => r.lp > 0), (r) => r.lp);
+  if (flexTop) add('🧑‍🤝‍🧑', `Flex-Tagessieger: ${name(flexTop.p)} mit ${signed(flexTop.lp)} LP.`);
   // 9. Quadrakills
   const quad = all.find((g) => g.quadra);
   if (quad) add('🔥', `Quadrakill für ${name(quad.p)} auf ${champName(quad.champ)}. Der Penta war so nah.`);

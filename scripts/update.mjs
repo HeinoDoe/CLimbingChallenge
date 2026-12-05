@@ -7,6 +7,7 @@ import { STATS_VERSION, MODES, activeWindow, emptyMode, addMatch, isRemake, scor
 import { buildReviews } from './review.mjs';
 import { buildNotifications, queue } from './notify.mjs';
 import { CARDS, bingoEdge, matchFacts, mightHaveElder, teamKilledElder, scoreBingos } from './bingo.mjs';
+import { CLIMB_QUEUES, scoreClimb } from './climb.mjs';
 
 // Locally the key comes from a .env file next to package.json (never committed).
 try {
@@ -243,6 +244,29 @@ async function updatePlayer(entry) {
   return p;
 }
 
+// Lowest LP in the Grandmaster / Challenger league per queue: the LP a Master (or GM)
+// player has to pass for the season-end climb. Only fetched when someone needs it.
+const LEAGUE_QUEUE = { solo: 'RANKED_SOLO_5x5', flex: 'RANKED_FLEX_SR' };
+async function apexCutoffs(players) {
+  const out = {};
+  for (const q of CLIMB_QUEUES) {
+    out[q] = {};
+    const tiers = new Set(players.map((p) => p.ranks?.[q]?.tier));
+    for (const [tier, target, path] of [['MASTER', 'GRANDMASTER', 'grandmasterleagues'], ['GRANDMASTER', 'CHALLENGER', 'challengerleagues']]) {
+      if (!tiers.has(tier)) continue;
+      try {
+        const league = await riot(`https://${PLATFORM}.api.riotgames.com/lol/league/v4/${path}/by-queue/${LEAGUE_QUEUE[q]}`);
+        const lps = (league?.entries || []).map((e) => e.leaguePoints);
+        if (lps.length) out[q][target] = Math.min(...lps);
+      } catch (e) {
+        if (e instanceof FatalError) throw e;
+        console.log(`  ${target} cutoff (${q}): ${e.message}`);
+      }
+    }
+  }
+  return out;
+}
+
 // ---------- Main ----------
 try {
   const players = [];
@@ -253,6 +277,7 @@ try {
   const awards = scoreModes(players, CH, WIN, Date.now());
   const bounties = scoreBounties(players, CH, Date.now()); // adds bounty points and re-ranks
   const bingos = scoreBingos(players, CH, Date.now());       // adds bingo points and re-ranks
+  const climb = scoreClimb(players, CH, WIN, Date.now(), await apexCutoffs(players)); // season-end climb: next tier by the end
   // Daily reviews: kept between runs; a new day is only written once every game is in.
   const kept = previous.reviewsKey === STATS_KEY ? previous.reviews || [] : [];
   const complete = players.every((p) => !p.error && !p.pendingMatches);
@@ -270,6 +295,7 @@ try {
     awards,
     bounties,
     bingos,
+    climb,
     worlds: cfg.worlds?.supabaseUrl && cfg.worlds?.publishableKey ? { url: cfg.worlds.supabaseUrl, key: cfg.worlds.publishableKey } : null,
     reviews,
     reviewsKey: STATS_KEY,

@@ -1,9 +1,8 @@
 # Climbing Challenge
 
-A points competition for the squad's ranked games in League of Legends. **Solo/Duo and Flex are two separate competitions**, each with its own tab, standings and awards. The website shows:
+The squad's ranked tracker for League of Legends. The current challenge is the **Season-End Climb** (5.12.2026 until 10.01.2027): every account has to reach the next tier. **Solo/Duo and Flex are two separate boards**, each on its own tab. The website shows:
 
-- **Standings:** total points per player (LP earned + achievements + end awards), with a tap-to-expand breakdown
-- **End awards:** who's leading each award right now (faded until it's final), and the winners once the challenge is over
+- **Climb board:** each player's goal, how many LP are left, a progress bar and their W–L since the start
 - **Tagesrückblick:** about 5 highlights from the previous day, written automatically after midnight
 - where everyone stands in rank, how far they moved since the start or this week, and rank over time
 - a players table and a feed of everyone's latest games
@@ -11,7 +10,21 @@ A points competition for the squad's ranked games in League of Legends. **Solo/D
 
 It runs for free on GitHub. A background timer fetches data from the Riot API every 10 minutes, scores it and saves it into this repository. The website is a static page on GitHub Pages that only displays that saved file. Your API key stays in a GitHub secret and never reaches the website.
 
-## How scoring works
+## Season-End Climb
+
+Every account has to reach the next tier by `challenge.end` (10.01.2027, the whole day counts): Emerald → Diamond, Diamond → Master, Master → Grandmaster, and so on for every tier. Solo/Duo and Flex each have their own board and goal.
+
+- **The goal** is fixed on the first update of the climb: the tier after the one the player is in then. Players who are unranked get their goal once they're ranked.
+- **LP left:** below Master every division is 100 LP, so Emerald 3 23 LP → Diamond is 277 LP, and Diamond 2 1 LP → Master is 199 LP. For Grandmaster (and Challenger) it's the LP still needed to pass the cutoff, taken as the lowest LP currently in the Grandmaster league (at least 200). Riot promotes to Grandmaster once a day, so a player above the cutoff shows "0, wartet auf Riot" until then.
+- **Reached** counts once: whoever gets there is ticked off, even if they drop back later. The board shows the players who made it first, then everyone else by LP left.
+- **W–L** counts the ranked games in that queue since `challenge.start` (5.12.2026). Remakes don't count.
+- The daily review says when someone reaches their goal, and the daily Discord post shows the Solo/Duo board.
+
+The logic lives in `scripts/climb.mjs` (tests in `scripts/climb.test.mjs`). To start a new climb, change `challenge.start` and `challenge.end`: the goals, W–L and reviews reset on the next update.
+
+## Points scoring (previous challenge)
+
+The first challenge (30.9.–14.10.2026) was a points competition. Its scoring code is still in `scripts/challenge.mjs` and still runs, but the page no longer shows the points; without `challenge.points` in the config every achievement and award is worth 0.
 
 Solo/Duo and Flex are scored separately with the same rules: the Solo/Duo tab only uses Solo/Duo games and Solo/Duo LP, the Flex tab only Flex games and Flex LP.
 
@@ -67,7 +80,7 @@ To prepare a new game day:
 
 ## Worlds Tippspiel
 
-The **Worlds** tab is the front page: a tipping game like Kicktipp, no money involved. Anyone with the link registers with a name and a PIN (4–8 digits) and tips every Worlds match from `worlds.start` on:
+The **Worlds** tab (last tab; Worlds 2026 is over, the final standings stay there) is a tipping game like Kicktipp, no money involved. Anyone with the link registers with a name and a PIN (4–8 digits) and tips every Worlds match from `worlds.start` on:
 
 - **BO1:** the winner, 2 points if right.
 - **BO3/BO5:** the exact series score (2:1, 3:1, …): 4 points for the exact score, 2 if only the winner is right.
@@ -86,7 +99,7 @@ The **Worlds** tab is the front page: a tipping game like Kicktipp, no money inv
 The update posts **once a day** to one Discord channel through a webhook, shortly after midnight when the day is finished. The post holds:
 
 - the **Tagesrückblick** (which already covers pentakills and a new leader)
-- the **leaderboard**: top 3 and last place, with ▲/▼ since yesterday
+- the **Season-End Climb** board (Solo/Duo): who made it, and LP left plus W–L for everyone else
 - the **weekly bounty**: progress, or who completed it
 - our **Prime League games** of that day, if there were any
 
@@ -154,6 +167,7 @@ Everything lives in `squad.config.json`:
 | --- | --- |
 | `squadName` | The big title on the page. |
 | `platform` / `region` | `euw1` / `europe` for EUW. |
+| `challenge.title` | Heading of the climb board. |
 | `challenge.start` / `challenge.end` | First and last day of the challenge (`YYYY-MM-DD`, both days included, midnight in `challenge.timeZone`). A full timestamp like `2026-09-30T17:40:00+02:00` starts at that exact moment. Changing them re-processes all games on the next runs. |
 | `challenge.timeZone` | Time zone for the dates. Default `Europe/Berlin`. |
 | `challenge.bounties` | Weekly bounties: `id`, `type` (`distinctChampionWins`), `queue` (`solo`/`flex`), `title`, `desc`, `target`, `points`, `start`, `end`. |
@@ -185,6 +199,8 @@ package.json                    npm start / update / test / sample
 scripts/update.mjs              fetches data from the Riot API and writes docs/data.json
 scripts/challenge.mjs           the scoring: dates, per-game stats, LP, achievements, awards
 scripts/challenge.test.mjs      scoring tests (npm test)
+scripts/climb.mjs               the season-end climb: goals, LP left, who reached it
+scripts/climb.test.mjs          climb tests (npm test)
 scripts/review.mjs              the daily review highlights
 scripts/review.test.mjs         daily review tests (npm test)
 scripts/notify.mjs              the daily Discord post (built in the update, sent by the workflow)

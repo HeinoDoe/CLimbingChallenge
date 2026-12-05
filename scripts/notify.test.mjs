@@ -2,7 +2,7 @@
 // Run with `npm test`.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildNotifications, leaderboardText, dailyEmbed } from './notify.mjs';
+import { buildNotifications, leaderboardText, dailyEmbed, climbText } from './notify.mjs';
 import { extractGame } from './results.mjs';
 import { trackPlaces } from './challenge.mjs';
 
@@ -163,4 +163,15 @@ test('finished bingos stay quiet (no alerts once all places are taken)', () => {
   const prev = { reviewsKey: 'k', reviews: [], players, bingos: [bg('done', [{ key: 'a', done: {}, lines: [], best: 3 }])] };
   const next = { reviewsKey: 'k', reviews: [], players, bingos: [bg('done', [{ key: 'a', done: { 0: 1, 1: 1, 2: 1, 3: 1, 4: 1 }, lines: [[0, 1, 2, 3, 4]], best: 5 }])] };
   assert.equal(buildNotifications(prev, next).length, 0);
+});
+
+test('Discord climb lines: reached, LP to go with W-L, unranked', () => {
+  const players = [
+    { name: 'Kolbe', ranks: { solo: { tier: 'DIAMOND', rank: 'IV', lp: 55 } }, climb: { solo: { place: 2, target: 'MASTER', left: 245, reachedAt: null, wins: 5, losses: 3 } } },
+    { name: 'Smette', ranks: { solo: { tier: 'MASTER', rank: 'I', lp: 4 } }, climb: { solo: { place: 1, target: 'MASTER', left: 0, reachedAt: 1, wins: 10, losses: 1 } } },
+    { name: 'Neu', ranks: { solo: null }, climb: { solo: { place: 3, target: null, left: null, reachedAt: null, wins: 0, losses: 0 } } },
+  ];
+  assert.equal(climbText(players), '✅ **Smette** · Master geschafft · 10-1\n2. **Kolbe** · Diamond IV 55 LP → Master · noch 245 LP · 5-3\n➖ **Neu** · noch unranked');
+  const e = dailyEmbed({ startMs: 0, endMs: 1, highlights: [] }, { climb: {}, challenge: { title: 'Season-End Climb' }, players });
+  assert.equal(e.fields[0].name, '🧗 Season-End Climb · Solo/Duo');
 });

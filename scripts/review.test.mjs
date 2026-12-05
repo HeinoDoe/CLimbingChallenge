@@ -36,17 +36,19 @@ test('day 1: winner, penta, LP loss, promotion, best game (max 5 highlights)', (
   const h = reviewDay(squad(), CH, WIN, ...DAY1);
   assert.equal(h.length, 5);
   assert.deepEqual(h.map((x) => x.icon), ['📈', '💥', '📉', '⬆️', '🎯']);
-  assert.match(h[0].text, /\*\*Heino\*\* mit \+60 Punkten \(\+40 LP, 3 Games\)/); // 40 LP + 2 new champs + 1 penta
+  assert.match(h[0].text, /\*\*Heino\*\* mit \+40 LP \(3W 0L\)/);
   assert.match(h[2].text, /\*\*Smette\*\* hat 60 LP gespendet/);
   assert.match(h[3].text, /Diamond 1 → Master\+ 30 LP/);
   assert.match(h[4].text, /15\/1\/7 auf Ekko/);
 });
 
-test('day 2: new leader, promotion, win streak', () => {
-  const h = reviewDay(squad(), CH, WIN, ...DAY2);
-  assert.deepEqual(h.map((x) => x.icon), ['📈', '👑', '⬆️', '🎯', '🚀']); // "didn't play" is cut by the limit of 5
-  assert.match(h[0].text, /\*\*Kolbe\*\* mit \+105 Punkten/); // 100 LP + 1 new champ
-  assert.match(h[1].text, /Kolbe/);
+test('day 2: climb goal reached, promotion, win streak', () => {
+  const players = squad();
+  players[2].climb = { solo: { target: 'PLATINUM', reachedAt: at('2026-10-01T20:00:00Z') } };
+  const h = reviewDay(players, CH, WIN, ...DAY2);
+  assert.deepEqual(h.map((x) => x.icon), ['📈', '🎯', '⬆️', '🎯', '🚀']); // "didn't play" is cut by the limit of 5
+  assert.match(h[0].text, /\*\*Kolbe\*\* mit \+100 LP \(5W 0L\)/);
+  assert.match(h[1].text, /Ziel erreicht: \*\*Kolbe\*\* ist jetzt Platinum!/);
   assert.match(h[4].text, /5 Games in Folge gewonnen/);
 });
 

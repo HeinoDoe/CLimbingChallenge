@@ -26,13 +26,30 @@ export function leaderboardText(players, mode = 'solo') {
   return out.join('\n') || '–';
 }
 
+// Season-end climb, one line per player in board order, e.g.
+// "✅ **Smette** · Master geschafft" or "2. **Kolbe** · Diamond IV 55 → Master · noch 245 LP · 5-3".
+const tierName = (t) => (t ? t[0] + t.slice(1).toLowerCase() : '');
+const rankName = (r) => (!r ? 'Unranked' : ['MASTER', 'GRANDMASTER', 'CHALLENGER'].includes(r.tier) ? `${tierName(r.tier)} ${r.lp} LP` : `${tierName(r.tier)} ${r.rank} ${r.lp} LP`);
+export function climbText(players, mode = 'solo') {
+  const rows = [...players].filter((p) => p.climb?.[mode]).sort((a, b) => a.climb[mode].place - b.climb[mode].place);
+  return rows.map((p) => {
+    const c = p.climb[mode], wl = c.wins + c.losses ? ` · ${c.wins}-${c.losses}` : '';
+    if (!c.target) return `➖ **${p.name}** · noch unranked`;
+    if (c.reachedAt != null) return `✅ **${p.name}** · ${tierName(c.target)} geschafft${wl}`;
+    return `${c.place}. **${p.name}** · ${rankName(p.ranks?.[mode])} → ${tierName(c.target)} · noch ${c.left} LP${wl}`;
+  }).join('\n') || '–';
+}
+const boardField = (data) => (data.climb
+  ? { name: `🧗 ${data.challenge?.title || 'Season-End Climb'} · Solo/Duo`, value: climbText(data.players || [], 'solo') }
+  : { name: '🏆 Leaderboard Solo/Duo', value: leaderboardText(data.players || [], 'solo') });
+
 // The one Discord post per day: the Tagesrückblick with the leaderboard, the bounty that
 // ran that day and our Prime League games of that day (from docs/prime/results.json).
 // Pentakills and a new leader are already highlights of the review, so nothing else is
 // posted on its own.
 export function dailyEmbed(r, data, { siteUrl = '', timeZone = 'Europe/Berlin', results = null, gamedays = [] } = {}) {
   const names = new Map((data.players || []).map((p) => [p.key, p.name]));
-  const fields = [{ name: '🏆 Leaderboard Solo/Duo', value: leaderboardText(data.players || [], 'solo') }];
+  const fields = [boardField(data)];
   // A bounty shows while it's open, and on the day it was won.
   const b = (data.bounties || []).filter((x) => x.startMs < r.endMs && x.endMs > r.startMs && (x.status === 'open' || (x.wonAt >= r.startMs && x.wonAt < r.endMs))).sort((x, y) => y.startMs - x.startMs)[0];
   if (b) {
@@ -141,7 +158,7 @@ export async function queue(embeds) {
 // A labelled sample in the real format: the latest daily post with today's data.
 export function testEmbed(data, opts = {}) {
   const r = [...(data.reviews || [])].sort((a, b) => b.startMs - a.startMs)[0];
-  if (!r) return { title: '🧪 Test · Climbing Challenge', url: opts.siteUrl, color: COLOR, description: 'Noch kein Tagesrückblick.', fields: [{ name: '🏆 Leaderboard Solo/Duo', value: leaderboardText(data.players || [], 'solo') }] };
+  if (!r) return { title: '🧪 Test · Climbing Challenge', url: opts.siteUrl, color: COLOR, description: 'Noch kein Tagesrückblick.', fields: [boardField(data)] };
   const e = dailyEmbed(r, data, opts);
   return { ...e, title: `🧪 Test · ${e.title}`, footer: { text: 'Testnachricht: so sieht der tägliche Post aus. Er kommt einmal am Tag, kurz nach Mitternacht.' } };
 }
