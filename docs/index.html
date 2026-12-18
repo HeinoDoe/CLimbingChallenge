@@ -40,6 +40,13 @@
   h1 { font: 700 clamp(36px, 5.5vw, 64px)/.92 var(--display); letter-spacing: -.01em; margin: 0; }
   .goat { font: 700 clamp(17px, 2.3vw, 26px)/1.15 var(--display); color: var(--accent); margin: 0 0 4px; }
   header.hero { display: block; margin-bottom: 16px; }
+  /* Live countdown to the end of the challenge (climbTimer) */
+  .cd { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 14px 0 2px; padding: 10px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--panel); }
+  .cd-label { font: 600 13px var(--body); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .cd-clock { display: flex; gap: 12px; }
+  .cd-seg { display: flex; align-items: baseline; gap: 3px; }
+  .cd-seg b { font: 700 clamp(22px, 3vw, 30px)/1 var(--display); color: var(--accent); font-variant-numeric: tabular-nums; }
+  .cd-seg i { font: 500 12px var(--body); font-style: normal; color: var(--muted); }
   .prize { display: inline-block; margin-left: 8px; padding: 2px 12px; border-radius: 999px; background: var(--accent); color: var(--on-accent); font-size: .8em; vertical-align: 2px; white-space: nowrap; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 30%, transparent); }
   @media (max-width: 640px) { .prize { margin: 6px 0 0; } }
   .how { margin: 8px 0 0; color: var(--muted); font-size: 15px; }
@@ -1302,10 +1309,26 @@ const climbOf = (p, m) => p.climb?.[m] || null;
 function climbHero(queue) {
   const over = phase() === 'over';
   return `<header class="hero">
-      <p class="goat">${over ? `Vorbei: Wer bis zum ${endDay()} nicht aufgestiegen ist, zahlt.` : `Bis zum ${endDay()} muss jeder einen Rang höher. Noch ${countdownText(challenge().endMs)}.`}</p>
+      <p class="goat">${over ? `Vorbei: Wer bis zum ${endDay()} nicht aufgestiegen ist, zahlt.` : `Bis zum ${endDay()} um ${endTime()} muss jeder einen Rang höher.`}</p>
       <h1>${esc(challenge().title || data.squadName || 'Season-End Climb')}${queue === 'Flex' ? ' · Flex' : ''}</h1>
+      ${over ? '' : climbTimer()}
       <p class="how">Emerald → Diamond · Diamond → Master · Master → Grandmaster: das Ziel ist der nächste Rang ab dem Stand am ${startDay()} · W–L zählt ${queue}-Games seit dem ${startDay()}</p>
     </header>`;
+}
+const endTime = () => new Date(challenge().endMs).toLocaleTimeString('de-DE', { timeZone: challenge().timeZone || 'Europe/Berlin', hour: '2-digit', minute: '2-digit' });
+// Big ticking countdown under the title; tickCountdowns() refreshes every [data-countdown] each second.
+function climbTimer() {
+  const end = challenge().endMs;
+  const label = zoneDate(end, { weekday: 'short', day: '2-digit', month: '2-digit' });
+  return `<div class="cd" role="timer" aria-label="Zeit bis zum Ende"><span class="cd-label">Endet ${label} · ${endTime()} Uhr</span><span class="cd-clock" data-countdown="${end}">${clockHTML(end)}</span></div>`;
+}
+function clockHTML(to) {
+  const s = Math.max(0, Math.floor((to - Date.now()) / 1000));
+  return [[Math.floor(s / 86400), 'Tage'], [Math.floor(s % 86400 / 3600), 'Std'], [Math.floor(s % 3600 / 60), 'Min'], [s % 60, 'Sek']]
+    .map(([n, u]) => `<span class="cd-seg"><b>${String(n).padStart(2, '0')}</b><i>${u}</i></span>`).join('');
+}
+function tickCountdowns() {
+  for (const el of document.querySelectorAll('[data-countdown]')) el.innerHTML = clockHTML(+el.dataset.countdown);
 }
 function climbSummary(m) {
   const s = data.climb?.queues?.[m];
@@ -1313,7 +1336,7 @@ function climbSummary(m) {
 }
 function climbFootnote(m) {
   const gm = data.climb?.cutoffs?.[m]?.GRANDMASTER;
-  return `<p class="footnote">Wer das Ziel einmal erreicht, bleibt abgehakt. Unter Master ist jede Division 100 LP. Grandmaster vergibt Riot einmal am Tag an alle über der Grenze${gm ? ` (gerade ${Math.max(gm, 200)} LP)` : ' (mindestens 200 LP)'}.</p>`;
+  return `<p class="footnote">Wer das Ziel einmal erreicht, bleibt abgehakt. Unter Master ist jede Division 100 LP. Grandmaster vergibt Riot einmal am Tag an die besten 1000 Master+ Spieler (300 Challenger + 700 GM), die Grenze liegt ${gm ? `gerade bei ${Math.max(gm, 200)} LP` : 'bei mindestens 200 LP'}.</p>`;
 }
 function renderClimb(m) {
   const el = document.getElementById('climb-' + m);
@@ -1605,7 +1628,7 @@ async function main() {
   }
   document.title = data.squadName || 'Squad ladder';
   if (!data.challenge || !data.awards?.solo) return renderEmpty('The data file is from an older version. Run the "Update squad data" workflow once.');
-  renderUpdated(); setInterval(renderUpdated, 30_000);
+  renderUpdated(); setInterval(renderUpdated, 30_000); setInterval(tickCountdowns, 1000);
   renderShell(); renderReview(); renderClimb('solo'); renderWall(); renderWeek(); renderChart(); renderPlayers(); renderFeed('solo');
   renderFlexTab(); renderPool();
 }

@@ -28,12 +28,13 @@ export function lpLeft(r, target, cutoffs = {}) {
 }
 
 // One player's climb in one queue. `prev` is what was stored last run (kept while the
-// challenge window stays the same). The goal is fixed on the first update of the climb
+// challenge start stays the same; moving the end date keeps it). The goal is fixed on the first update of the climb
 // (or once an unranked player gets ranked): the tier after the one they're in then.
 // Returns { key, from, target, baseLeft, left, reachedAt }.
 // Reaching the target counts once, even if the player drops back later.
 export function climbOf(prev, { key, rank, win, now, cutoffs }) {
-  let c = prev?.key === key && prev.target ? { ...prev } : null;
+  const same = prev?.target && String(prev.key).split('|')[0] === String(key).split('|')[0]; // older keys were "start|end"
+  let c = same ? { ...prev, key } : null;
   if (!c) {
     if (!rank) return { key, from: null, target: null, baseLeft: null, left: null, reachedAt: null };
     c = { key, from: rank.tier, target: nextTier(rank.tier), baseLeft: null, left: null, reachedAt: null };
@@ -55,7 +56,7 @@ export function climbPlaces(rows) {
 
 // Every player, every queue: sets p.climb[q] and returns the summary for data.json.
 export function scoreClimb(players, ch, win, now, cutoffs = {}) {
-  const key = `${win.startMs}|${win.endMs}`;
+  const key = `${win.startMs}`;
   const out = { key, end: win.endMs, cutoffs, queues: {} };
   for (const q of CLIMB_QUEUES) {
     const rows = players.map((p) => {

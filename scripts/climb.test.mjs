@@ -64,6 +64,14 @@ test('a new window starts a new climb; unranked players get a goal once ranked',
   assert.equal(climbOf(none, { ...base, key: 'new', rank: rank('SILVER', 'I', 0) }).target, 'GOLD');
 });
 
+test('moving the end date keeps the climb (old keys were "start|end")', () => {
+  const base = { win, cutoffs: {}, now };
+  const old = { key: '100|200', from: 'GOLD', target: 'PLATINUM', baseLeft: 50, left: 0, reachedAt: 1 };
+  const c = climbOf(old, { ...base, key: '100', rank: rank('EMERALD', 'II', 0) });
+  assert.deepEqual([c.key, c.target, c.reachedAt], ['100', 'PLATINUM', 1]);
+  assert.equal(climbOf(old, { ...base, key: '101', rank: rank('EMERALD', 'II', 0) }).target, 'DIAMOND');
+});
+
 test('board: highest rank on top, unranked last, W-L from the challenge games', () => {
   const mk = (name, r, games = 0, wins = 0) => ({ name, ranks: { solo: r, flex: null }, history: [], modes: { solo: { stats: { games, wins } } } });
   const players = [mk('A', rank('EMERALD', 'III', 23), 11, 10), mk('B', rank('DIAMOND', 'II', 1)), mk('C', null), mk('D', rank('PLATINUM', 'I', 95))];

@@ -1,6 +1,6 @@
 # Climbing Challenge
 
-The squad's ranked tracker for League of Legends. The current challenge is the **Season-End Climb** (5.12.2026 until 10.01.2027): every account has to reach the next tier. **Solo/Duo and Flex are two separate boards**, each on its own tab. The website shows:
+The squad's ranked tracker for League of Legends. The current challenge is the **Season-End Climb** (5.12.2026 until 06.01.2027, 23:59): every account has to reach the next tier. **Solo/Duo and Flex are two separate boards**, each on its own tab. The website shows:
 
 - **Climb board:** each player's goal, how many LP are left, a progress bar and their W–L since the start
 - **Tagesrückblick:** about 5 highlights from the previous day, written automatically after midnight
@@ -12,10 +12,10 @@ It runs for free on GitHub. A background timer fetches data from the Riot API ev
 
 ## Season-End Climb
 
-Every account has to reach the next tier by `challenge.end` (10.01.2027, the whole day counts): Emerald → Diamond, Diamond → Master, Master → Grandmaster, and so on for every tier. Solo/Duo and Flex each have their own board and goal.
+Every account has to reach the next tier by `challenge.end` (06.01.2027 at 23:59 Berlin time; the page shows a live countdown): Emerald → Diamond, Diamond → Master, Master → Grandmaster, and so on for every tier. Solo/Duo and Flex each have their own board and goal.
 
 - **The goal** is fixed on the first update of the climb: the tier after the one the player is in then. Players who are unranked get their goal once they're ranked.
-- **LP left:** below Master every division is 100 LP, so Emerald 3 23 LP → Diamond is 277 LP, and Diamond 2 1 LP → Master is 199 LP. For Grandmaster (and Challenger) it's the LP still needed to pass the cutoff, taken as the lowest LP currently in the Grandmaster league (at least 200). Riot promotes to Grandmaster once a day, so a player above the cutoff shows "0, wartet auf Riot" until then.
+- **LP left:** below Master every division is 100 LP, so Emerald 3 23 LP → Diamond is 277 LP, and Diamond 2 1 LP → Master is 199 LP. For Grandmaster (and Challenger) it's the LP still needed to pass the cutoff, taken as the LP of the 1000th-best Master+ player on EUW (Riot gives Challenger to the top 300 and Grandmaster to the next 700 once a day; at least 200 LP). Moving `challenge.end` keeps every stat and goal; changing `challenge.start` starts over. Riot promotes to Grandmaster once a day, so a player above the cutoff shows "0, wartet auf Riot" until then.
 - **Reached** counts once: whoever gets there is ticked off, even if they drop back later. The board is ordered by current rank, highest on top; unranked players come last.
 - **W–L** counts the ranked games in that queue since `challenge.start` (5.12.2026). Remakes don't count.
 - The daily review says when someone reaches their goal, and the daily Discord post shows the Solo/Duo board.

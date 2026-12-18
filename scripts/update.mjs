@@ -43,9 +43,17 @@ const REGION = cfg.region || 'europe';
 // Solo/Duo (420) and Flex (440) are separate competitions; other queues are ignored.
 const QUEUES = (cfg.queues || [420, 440]).filter((q) => MODES[q]);
 const CAP = cfg.maxNewMatchesPerPlayerPerRun ?? 60;
-// Match stats reset when the scoring code or the challenge dates/queues change.
-const WINDOW_KEY = `${WIN.startMs}|${WIN.endMs}|${QUEUES.join(',')}`;
+// Match stats reset when the scoring code, the start date or the queues change. Moving
+// only the end date keeps everything counted so far (games are never after "now").
+const WINDOW_KEY = `${WIN.startMs}|${QUEUES.join(',')}`;
 const STATS_KEY = `${STATS_VERSION}|${WINDOW_KEY}`;
+// Keys written while the end date was part of them ("…|<start>|<end>|<queues>"): same start
+// and queues, so they are the current window.
+const OLD_KEY = new RegExp(`(^|\\|)${WIN.startMs}\\|\\d+\\|${QUEUES.join(',')}$`);
+const upgradeKey = (k) => (typeof k === 'string' ? k.replace(OLD_KEY, `$1${WINDOW_KEY}`) : k);
+previous.reviewsKey = upgradeKey(previous.reviewsKey);
+previous.placesKey = upgradeKey(previous.placesKey);
+for (const p of previous.players || []) p.statsKey = upgradeKey(p.statsKey);
 
 // Bingo windows (challenge.bingos); games inside one get the extra checks below.
 const BINGOS = (CH.bingos || []).filter((b) => CARDS[b.card]).map((b) => ({
@@ -244,24 +252,33 @@ async function updatePlayer(entry) {
   return p;
 }
 
-// Lowest LP in the Grandmaster / Challenger league per queue: the LP a Master (or GM)
-// player has to pass for the season-end climb. Only fetched when someone needs it.
+// Grandmaster / Challenger cutoff per queue: the LP a Master (or GM) player has to pass
+// for the season-end climb. Riot hands those tiers out once a day to the best Master+
+// players by LP (EUW: top 300 Challenger, the next 700 Grandmaster), so the cutoff is the
+// LP of the last slot across all three leagues. (The lowest LP inside the GM league is
+// lower: players who drop under the cutoff stay GM until the next daily update.)
+// Only fetched when someone needs it.
 const LEAGUE_QUEUE = { solo: 'RANKED_SOLO_5x5', flex: 'RANKED_FLEX_SR' };
+const APEX_PLACES = { CHALLENGER: 300, GRANDMASTER: 300 + 700 }; // EUW slot counts
 async function apexCutoffs(players) {
   const out = {};
   for (const q of CLIMB_QUEUES) {
     out[q] = {};
     const tiers = new Set(players.map((p) => p.ranks?.[q]?.tier));
-    for (const [tier, target, path] of [['MASTER', 'GRANDMASTER', 'grandmasterleagues'], ['GRANDMASTER', 'CHALLENGER', 'challengerleagues']]) {
-      if (!tiers.has(tier)) continue;
-      try {
+    if (!tiers.has('MASTER') && !tiers.has('GRANDMASTER')) continue;
+    try {
+      const lps = [];
+      for (const path of ['challengerleagues', 'grandmasterleagues', 'masterleagues']) {
         const league = await riot(`https://${PLATFORM}.api.riotgames.com/lol/league/v4/${path}/by-queue/${LEAGUE_QUEUE[q]}`);
-        const lps = (league?.entries || []).map((e) => e.leaguePoints);
-        if (lps.length) out[q][target] = Math.min(...lps);
-      } catch (e) {
-        if (e instanceof FatalError) throw e;
-        console.log(`  ${target} cutoff (${q}): ${e.message}`);
+        for (const e of league?.entries || []) lps.push(e.leaguePoints);
       }
+      lps.sort((a, b) => b - a);
+      // Fewer Master+ players than slots: everyone over the minimum gets in (APEX_MIN in climb.mjs).
+      for (const [tier, places] of Object.entries(APEX_PLACES)) if (lps.length >= places) out[q][tier] = lps[places - 1];
+      console.log(`  apex cutoffs (${q}): ${JSON.stringify(out[q])} from ${lps.length} Master+ players`);
+    } catch (e) {
+      if (e instanceof FatalError) throw e;
+      console.log(`  apex cutoffs (${q}): ${e.message}`);
     }
   }
   return out;

@@ -6,7 +6,7 @@
   "challenge": {
     "title": "Season-End Climb",
     "start": "2026-12-05",
-    "end": "2027-01-10",
+    "end": "2027-01-06T23:59:00+01:00",
     "timeZone": "Europe/Berlin",
     "minGames": 20,
     "oneTrickMinGames": 10
